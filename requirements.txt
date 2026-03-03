@@ -1,0 +1,10 @@
+# transformers<5.0.0 required: the 5.x multi-threaded tensor loader crashes on
+# Windows + Python 3.13 (ACCESS_VIOLATION in core_model_loading._materialize_copy)
+transformers>=4.52.1,<5.0.0
+accelerate
+bitsandbytes
+qwen-vl-utils
+gradio>=4.0
+pillow
+fastapi
+uvicorn[standard]
