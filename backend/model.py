@@ -58,6 +58,8 @@ def _load_model():
     processor = AutoProcessor.from_pretrained(MODEL_ID, trust_remote_code=True, use_fast=True)
 
     # Strategy 1: bitsandbytes 4-bit NF4 (~3.5–4 GB VRAM)
+    # On ≤4 GB cards, reserve 3 GB for weights and offload overflow to CPU RAM.
+    # On ≥6 GB cards, let device_map fill the GPU freely.
     if has_cuda:
         try:
             import bitsandbytes  # noqa
@@ -67,12 +69,14 @@ def _load_model():
                 bnb_4bit_use_double_quant=True,
                 bnb_4bit_quant_type="nf4",
             )
-            label = f"bitsandbytes 4-bit NF4 + {attn_impl}"
+            gpu_limit = "3GiB" if vram_gb <= 5 else f"{int(vram_gb) - 2}GiB"
+            label = f"bitsandbytes 4-bit NF4 + {attn_impl} (GPU cap {gpu_limit})"
             print(f"[Lingshu] Trying  : {label} …")
             model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
                 MODEL_ID,
                 quantization_config=bnb_config,
                 device_map="auto",
+                max_memory={0: gpu_limit, "cpu": "60GiB"},
                 attn_implementation=attn_impl,
                 trust_remote_code=True,
                 low_cpu_mem_usage=True,
